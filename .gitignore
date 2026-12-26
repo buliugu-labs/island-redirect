@@ -1,0 +1,6 @@
+# build artifacts (regenerate with build.ps1)
+bin/
+stubsbin/
+dexout/
+base.apk
+islandredirect.apk
