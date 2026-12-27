@@ -10,7 +10,7 @@
 
 **已验证机型**：
 - ✅ Xiaomi Pad 7 Pro（澎湃OS 4 / HyperOS 4 / Android 17）：QQ 复制 DeepSeek 链接 → 药丸 → Edge，0.6 秒贯通（实测通过）
-- ✅ Xiaomi 13 Pro（13P）：同链路成功（实测通过）
+- ✅ Xiaomi 13 Pro（13P，澎湃OS 4 / HyperOS 4）：同链路成功（实测通过）
 - ⏳ 澎湃OS 3（HyperOS 3）：超级岛功能存在、原理上适用，但**尚未在真机实测**——有在澎湃 3 上跑通的朋友欢迎反馈
 
 ---
@@ -89,8 +89,8 @@ A：v1.1 是诊断构建（DEBUG 开启），钩子会把路过的岛 intent（�
 
 ## 版本历史
 
-- **v1.0**（13P 线）：`Instrumentation#execStartActivity` 全重载收口 + `Activity#startActivity(ForResult)` / `PendingIntent#getActivity` 侧翼；岛胎记 `open_source=clipboard_open` + 宽匹配（目标小米浏览器 + http 网址）→ 剥包名改 implicit VIEW。
-- **v1.1**（+ Pad 7 Pro / OS4 线）：新增 **resolve 侧闸门**（`ApplicationPackageManager#resolveActivity` / `queryIntentActivities`，在解析层改写岛 intent，击穿 resolve_intent 预检）+ 数组重载（`startActivities` / `getActivities`）。双线打法合并为一包，尽最大可能覆盖小米各种未知路径。
+- **v1.0**（13P · 澎湃OS 4）：`Instrumentation#execStartActivity` 全重载收口 + `Activity#startActivity(ForResult)` / `PendingIntent#getActivity` 侧翼；岛胎记 `open_source=clipboard_open` + 宽匹配（目标小米浏览器 + http 网址）→ 剥包名改 implicit VIEW。
+- **v1.1**（+ Pad 7 Pro · 澎湃OS 4）：新增 **resolve 侧闸门**（`ApplicationPackageManager#resolveActivity` / `queryIntentActivities`，在解析层改写岛 intent，击穿 resolve_intent 预检）+ 数组重载（`startActivities` / `getActivities`）。双线打法合并为一包，尽最大可能覆盖小米各种未知路径。
 
 ---
 
