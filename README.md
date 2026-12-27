@@ -4,11 +4,14 @@
 
 > 📦 收录于 [rooted-modules](https://github.com/buliugu-labs/rooted-modules) —— Android root 模块合集索引
 
-**一句话**：把 HyperOS 超级岛/剪贴板网址药丸的"打开"动作，从硬编码的小米浏览器改走系统默认浏览器。复制网址后点药丸，打开的是你设定的默认浏览器（Edge/Chrome/……），不再强塞小米浏览器。
+**一句话**：把澎湃OS（HyperOS）超级岛/剪贴板网址药丸的"打开"动作，从硬编码的小米浏览器改走系统默认浏览器。复制网址后点药丸，打开的是你设定的默认浏览器（Edge/Chrome/……），不再强塞小米浏览器。
+
+**适用系统**：澎湃OS 3 / 4（HyperOS 3 / 4）。"超级岛"是澎湃OS 3 及往后版本才有的功能，本模块针对其剪贴板网址药丸。
 
 **已验证机型**：
-- Xiaomi Pad 7 Pro（HyperOS 4 / Android 17）：QQ 复制 DeepSeek 链接 → 药丸 → Edge，0.6 秒贯通
-- Xiaomi 13 Pro（13P）：同链路成功
+- ✅ Xiaomi Pad 7 Pro（澎湃OS 4 / HyperOS 4 / Android 17）：QQ 复制 DeepSeek 链接 → 药丸 → Edge，0.6 秒贯通（实测通过）
+- ✅ Xiaomi 13 Pro（13P）：同链路成功（实测通过）
+- ⏳ 澎湃OS 3（HyperOS 3）：超级岛功能存在、原理上适用，但**尚未在真机实测**——有在澎湃 3 上跑通的朋友欢迎反馈
 
 ---
 
