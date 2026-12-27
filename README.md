@@ -2,6 +2,8 @@
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
+> 📦 收录于 [rooted-modules](https://github.com/buliugu-labs/rooted-modules) —— Android root 模块合集索引
+
 **一句话**：把 HyperOS 超级岛/剪贴板网址药丸的"打开"动作，从硬编码的小米浏览器改走系统默认浏览器。复制网址后点药丸，打开的是你设定的默认浏览器（Edge/Chrome/……），不再强塞小米浏览器。
 
 **已验证机型**：
