@@ -4,3 +4,7 @@ stubsbin/
 dexout/
 base.apk
 islandredirect.apk
+
+# distribution packages
+dist/
+*.zip

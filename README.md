@@ -1,83 +1,108 @@
-# island-redirect · 岛·剪贴板网址改走默认浏览器
+# 岛·浏览器重定向 (island-redirect) v1.1
 
-> HyperOS 超级岛 / 剪贴板网址药丸的"打开"动作被 `com.xiaomi.aicr` 硬编码成小米浏览器
-> （`pkg/cmp=com.android.browser`），无视用户默认浏览器。本模块在 aicr 进程内把硬编码包名剥掉，
-> 改走 implicit VIEW，让系统按**默认浏览器 role** 解析（Edge / Via / Chrome 随默认设置切换，模块零配置）。
->
-> 署名：buliugu-labs × Qwen4-35B
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
-## 效果
+**一句话**：把 HyperOS 超级岛/剪贴板网址药丸的"打开"动作，从硬编码的小米浏览器改走系统默认浏览器。复制网址后点药丸，打开的是你设定的默认浏览器（Edge/Chrome/……），不再强塞小米浏览器。
 
-- 复制网址 → 超级岛药丸 → 点"打开" → **默认浏览器**接管（不再是小米浏览器）。
-- 已验证：小米 13 Pro / Android 17 / HyperOS OS4，Vector v2.2 框架，点击后日志 `stripped -> implicit VIEW` + START `pkg=com.microsoft.emmx`。
+**已验证机型**：
+- Xiaomi Pad 7 Pro（HyperOS 4 / Android 17）：QQ 复制 DeepSeek 链接 → 药丸 → Edge，0.6 秒贯通
+- Xiaomi 13 Pro（13P）：同链路成功
 
-## 原理
+---
 
-```
-用户复制网址
-   └─ com.xiaomi.aicr 检测剪贴板，构造岛内容 + 发射 intent
-        intent = VIEW + data=url + extras(open_source=clipboard_open) + setPackage(com.android.browser)  ← 硬编码元凶
-   └─ 点击药丸 → aicr:actionprovider 发射该 intent
-        └─ 本模块 hook Instrumentation#execStartActivity（全重载收口点）
-             见胎记（http(s) + open_source=clipboard_open）→ setComponent(null) + setPackage(null)
-             → implicit VIEW → 系统按默认浏览器 role 解析 → Edge/Via/Chrome
-```
+##  prerequisites 前提
 
-侧翼钩子：`Activity#startActivity`、`Activity#startActivityForResult`、`PendingIntent#getActivity` 同样剥包名。
+- Android 8.0+（minSdk 26）
+- Root（Magisk / KernelSU 均可）
+- Xposed 框架：**Vector（zygisk_vector）**（两台验证机都用它，实测可靠）
+  - LSPosed 理论上也兼容（本模块是标准 xposedmodule 结构：manifest meta-data + assets/xposed_init），但未经这两台机实测
 
-## 目录结构
+---
 
-```
-island-redirect/
-├── src/Hook.java            # Xposed 钩子主体（产品化干净版）
-├── src/Dummy.java           # 占位 launcher activity（无实际功能）
-├── stubs/                   # 编译期 Xposed stub（不进 APK；运行时类来自 Vector legacy bridge）
-├── assets/xposed_init       # Vector 靠它发现模块（经典 Xposed init list，非 manifest meta）
-├── AndroidManifest.xml
-├── debug.keystore           # 仓库自带调试签名（pass: android / alias: androiddebugkey）
-├── build.ps1                # 一键构建 → islandredirect.apk
-├── deploy.ps1               # 一键部署：装包 + enable + 锁 scope + 重置 aicr
-└── README.md
+## 安装
+
+### 方式 A：Vector + adb 一键（推荐）
+
+```bash
+adb install islandredirect.apk
+adb shell su -c '/data/adb/modules/zygisk_vector/cli modules enable dev.buliugu.islandredirect'
+adb shell su -c '/data/adb/modules/zygisk_vector/cli scope add dev.buliugu.islandredirect com.xiaomi.aicr/0'
+adb shell am force-stop com.xiaomi.aicr
 ```
 
-## 构建
+或者用包内自带的 `deploy.ps1`（Windows，需 adb）：
 
 ```powershell
-.\build.ps1                      # 默认 SDK/JDK 路径，可用参数覆盖
-.\build.ps1 -BuildTools D:\dev\android-sdk\build-tools\37.0.0 -AndroidJar D:\dev\android-sdk\platforms\android-34\android.jar
+.\deploy.ps1 -Serial <你的设备序列号>
 ```
 
-产物 `islandredirect.apk`（已签名）。
+### 方式 B：LSPosed
 
-## 快速部署（Quick Start）
+1. 安装 `islandredirect.apk`
+2. 打开 LSPosed 管理器 → 模块 → 启用「岛浏览器重定向」
+3. 作用域勾选 `com.xiaomi.aicr`
+4. 重启手机（或强制停止 aicr）
 
-前提：设备已 root + 已装 **Vector**（`/data/adb/modules/zygisk_vector`，Xposed 框架）。
+---
 
-```powershell
-.\deploy.ps1                     # 默认序列号 e81dc0d0
-.\deploy.ps1 -Serial <你的序列号>
+## 测试
+
+1. 随便复制一个带网址的文本（QQ/浏览器里长按链接 → 复制）
+2. 等屏幕顶部浮现超级岛药丸
+   - 药丸文案仍显示"跳转到小米浏览器"——那是系统岛悬浮窗自带渲染，**改不了**，但实际打开的是你的默认浏览器
+3. 点药丸 → 应该用系统默认浏览器打开该网址
+
+---
+
+## 已知边界 / FAQ
+
+**Q：药丸上写着"小米浏览器"，但我想要 Edge/Chrome？**
+A：文案改不了（系统渲染），但点开后实际走默认浏览器。认准实际打开的 App 即可。
+
+**Q：点了药丸弹"执行失败"？**
+A：部分 HyperOS 版本在启动前会先预检"小米浏览器能不能打开这个网址"。如果你的小米浏览器被禁用/精简掉了，预检失败就会弹"执行失败"。两个办法：
+- **重新启用小米浏览器**（它只是垫脚石，实际不会打开它）：
+  ```bash
+  adb shell su -c 'pm enable com.android.browser'
+  ```
+- v1.1 已经加了 resolve 侧钩子（理论上禁用小米浏览器也能过预检），但如果你的机型仍弹"执行失败"，就用上面的办法启用它，并把日志发回来。
+
+**Q：怎么抓日志反馈问题？**
+A：
+```bash
+adb logcat -c
+# 复现：复制网址 → 点药丸
+adb logcat -s VectorLegacyBridge
 ```
+（Windows 下可加 `| findstr island-redirect`，Mac/Linux 用 `| grep island-redirect`）
+日志里会看到 `hooked ...`（钩子注册）、`seen[...]`（见到岛 intent）、`stripped[...]`（已改走默认浏览器）等字样，发回来即可定位。
 
-deploy 做四件事：`adb install` → `vector-cli modules enable` → `vector-cli scope add <mod> com.xiaomi.aicr/0` → `am force-stop com.xiaomi.aicr`。
-之后复制一个网址点药丸即可验证。
+**Q：这个版本会记录我复制的网址吗？**
+A：v1.1 是诊断构建（DEBUG 开启），钩子会把路过的岛 intent（含网址）写进 logcat——**日志只留在你自己手机上**，不会外发。方便排查"到底走了哪条路径"。稳定后可出关闭日志的正式版。
 
-## 配置（改 `src/Hook.java` 顶部常量）
+---
 
-| 常量 | 默认 | 含义 |
-|---|---|---|
-| `TARGET_PACKAGE` | `com.xiaomi.aicr` | 被 hook 的元凶包 |
-| `SRC_KEY` / `SRC_VALUE` | `open_source` / `clipboard_open` | 岛胎记 extras 键/值 |
+## 版本历史
 
-## 踩坑记录（复现/移植必读）
+- **v1.0**（13P 线）：`Instrumentation#execStartActivity` 全重载收口 + `Activity#startActivity(ForResult)` / `PendingIntent#getActivity` 侧翼；岛胎记 `open_source=clipboard_open` + 宽匹配（目标小米浏览器 + http 网址）→ 剥包名改 implicit VIEW。
+- **v1.1**（+ Pad 7 Pro / OS4 线）：新增 **resolve 侧闸门**（`ApplicationPackageManager#resolveActivity` / `queryIntentActivities`，在解析层改写岛 intent，击穿 resolve_intent 预检）+ 数组重载（`startActivities` / `getActivities`）。双线打法合并为一包，尽最大可能覆盖小米各种未知路径。
 
-1. **Vector 发现模块靠 `assets/xposed_init`**，不是 manifest 的 `xposedmodule` meta-data。缺这个文件模块永远不被扫描到。
-2. **必须直接引用 `de.robv.*` API**：Vector daemon 对模块 dex 做混淆重写（把 `de.robv` 包名换成每次开机随机的串），编译期类型引用会跟着被重写所以可用；`Class.forName("de.robv...")` 的字符串字面量**不**被重写，必 `ClassNotFoundException`。
-3. **`hookAllMethods` 在 `XposedBridge` 上**（不是 `XposedHelpers`）；Vector legacy 桥是阉割版实现，方法要对号入座，挂错类直接 `NoSuchMethodError`。
-4. **Android 17 上 `android.content.ContextImpl` 已改名/搬家**，bootstrap classloader 也 CNFE，别钩它；用 `Instrumentation#execStartActivity` 收口即可覆盖一切 startActivity 路径。
-5. **打包 zip  entry 必须正斜杠**：用 `ZipArchive` 注入 `classes.dex`；`Compress-Archive` 写反斜杠会弄坏 Android unzip。
-6. **药丸上"小米浏览器"那行字改不了**：它是系统岛悬浮窗（`DynamicIslandWindow`，type=2009）自带渲染/云端下发，与 aicr 载荷和默认浏览器都脱钩；aicr 与 SystemUI 的 dex/资源里均无该字符串。本模块只修"点击走默认浏览器"，修不了药丸文案。
+---
 
-## 已知边界
+## 原理一句话
 
-- 依赖 Vector（或任何提供 legacy Xposed bridge 的框架）+ 把模块 scope 到 `com.xiaomi.aicr`。
-- 仅修发射路径；药丸图标/文案为系统行为，不在射程内。
+aicr（超级岛宿主）把网址硬编码派给 `com.android.browser`；本模块在 aicr 进程内钩住所有启动收口点 + 解析入口，见岛 intent 就剥掉包名/组件名改成 implicit VIEW，系统于是按"默认浏览器"角色解析——药丸就听你的话了。
+
+---
+
+## 许可证 / License
+
+本项目采用 **MITNC-1.1**（MIT + No Capture License）授权，全文见 [LICENSE](LICENSE)。
+
+一句话：对**除"被排除方"以外的所有人**授予 MIT 式宽松权利（使用/复制/修改/合并/发布/分发/再许可/出售，含商业）；**被排除方**指——用公开第三方作品训练通用 AI 模型、同时又不对称地限制公众研究（自家模型却不设限）、或把前沿模型 VIP 门控给手挑伙伴且不公开对等能力的 AI 实验室。`NC` = No Capture，**不是** NonCommercial。
+
+因按主体排除，本许可属 **source-available（开放源码），非 OSI 开源**（GitHub 显示为 "Other"）；与仅收 OSI 的渠道（Fedora/F-Droid/Debian 等）及 GPL/AGPL 不兼容。非法律建议。
+
+---
+
+署名：buliugu-labs × Qwen4-35B
